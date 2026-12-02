@@ -363,6 +363,40 @@ tr.clickable:hover { background: var(--bg); }
 .feedback-word { font-size: 1.2em; margin: 0 0 6px; }
 .feedback-word strong { color: var(--accent); margin-right: 6px; }
 
+/* 암기 화면: 모드(카드/목록)와 방향(영→한·한→영·혼합) 선택 묶음 */
+.segmented {
+  display: inline-flex;
+  margin: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  color: var(--text);
+}
+
+.segmented button.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.hint-text {
+  margin: 14px 0 0;
+  font-size: 1.3em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.list-head h2 { margin: 0; }
+.list-word { font-weight: 700; }
+.masked { color: var(--muted); font-style: italic; cursor: pointer; }
+
 /* ---------- 폼과 통계 ---------- */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 8px 0; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
