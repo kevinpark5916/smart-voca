@@ -5,7 +5,7 @@
 - **프로젝트명**: `SmartVoca` / **시스템명**: `스마트 보카`
 - **한 줄 설명**: Windows 데스크톱에서 영단어를 일차별로 암기하고, 취약 단어 중심으로 시험하는 학습 도구
 - **작성자**: `박순영`
-- **리포지토리**: `https://github.com/kevinpark5916/smart-voca` (private, `main`)
+- **리포지토리**: `https://github.com/kevinpark5916/smart-voca` (public, `main`)
 - **상태**: `기획 완료 (v1.0 초안), 단어 데이터 준비 중`
 
 ### 기술 스택
