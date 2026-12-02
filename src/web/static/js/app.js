@@ -1,14 +1,15 @@
 // 2026-11-04 - SmartVoca - 웹 앱 진입 스크립트: 상단 탭 구성, 화면 전환, 테마·글자 크기 적용
 // 파일 위치: src/web/static/js/app.js
 
+// 탭 이름, 표시 글자, 아이콘(고정된 SVG 문자열. 사용자 입력이 들어가지 않는다)
 const TAB_LIST = [
-  ["home", "홈"],
-  ["study", "암기"],
-  ["quiz", "시험"],
-  ["history", "이력"],
-  ["stats", "통계"],
-  ["words", "단어 목록"],
-  ["settings", "설정"],
+  ["home", "홈", '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+  ["study", "암기", '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15H6.5A2.5 2.5 0 0 0 4 19.5z"/><path d="M4 19.5V22h16"/>'],
+  ["quiz", "시험", '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/>'],
+  ["history", "이력", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+  ["stats", "통계", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  ["words", "단어", '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],
+  ["settings", "설정", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'],
 ];
 
 window.currentView = null;
@@ -35,8 +36,10 @@ window.applySettings = function applySettings(settings) {
 
 function buildTabs() {
   const nav = document.getElementById("tabs");
-  for (const [name, label] of TAB_LIST) {
-    nav.append(el("button", { "data-tab": name, text: label, onclick: () => window.navigate(name) }));
+  for (const [name, label, iconBody] of TAB_LIST) {
+    const icon = el("span", { class: "tab-icon", "aria-hidden": "true" });
+    icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${iconBody}</svg>`;
+    nav.append(el("button", { "data-tab": name, onclick: () => window.navigate(name) }, [icon, el("span", { text: label })]));
   }
 }
 

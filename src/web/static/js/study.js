@@ -81,15 +81,26 @@ function drawStudy() {
   const counts = countResults(session);
   const word = card.word;
 
+  // 2026-12-02 디자인 B: 진행률 막대, 가운데 단어, 뒤집은 뒤에만 나오는 뜻 패널
+  const answered = session.total - counts.left;
+  const percent = session.total ? Math.round((answered / session.total) * 100) : 0;
+  const reveal = studyState.revealed
+    ? el("div", { class: "reveal" }, [
+        el("p", { class: "lead", text: `${word.pos}  ${word.meaning}` }),
+        studyState.showExample ? el("p", { class: "example", text: word.example }) : null,
+      ])
+    : null;
+
   root.replaceChildren(
     el("section", { class: "card study-card" }, [
-      el("p", { class: "hint", text: `${session.dayNo}일차 · ${kindLabel} · ${index + 1} / ${session.total}` }),
+      el("p", { class: "eyebrow", text: `${session.dayNo}일차 · ${kindLabel}` }),
+      el("div", { class: "progress" }, el("div", { class: "bar", style: `width: ${percent}%` })),
+      el("p", { class: "hint", text: `${index + 1} / ${session.total}` }),
       el("h2", { class: "word", text: word.word }),
-      studyState.revealed ? el("p", { class: "lead", text: `${word.pos}  ${word.meaning}` }) : null,
-      studyState.revealed && studyState.showExample ? el("p", { class: "example", text: word.example }) : null,
-      el("div", { class: "button-row" }, studyButtons()),
-      el("p", { class: "hint", text: `알았음 ${counts.know} · 다시 ${counts.again} · 남은 카드 ${counts.left}` }),
-      el("p", { class: "hint", text: "단축키: Space 뒤집기 · E 예문 · Enter 알았음 · Backspace 다시 · Ctrl+Z 되돌리기" }),
+      reveal,
+      el("div", { class: "button-row", style: "justify-content: center" }, studyButtons()),
+      el("p", { class: "hint shortcut-hint", text: `알았음 ${counts.know} · 다시 ${counts.again} · 남은 카드 ${counts.left}` }),
+      el("p", { class: "hint shortcut-hint", text: "단축키: Space 뒤집기 · E 예문 · Enter 알았음 · Backspace 다시 · Ctrl+Z 되돌리기" }),
     ])
   );
 }
