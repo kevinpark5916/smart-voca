@@ -1,15 +1,13 @@
-// 2026-11-04 - SmartVoca - 설정 화면: 하루 단어 수, 시험 문제 수, 가중치, 테마·글자 크기 저장 (FR-13, FR-22)
+// 2026-11-04 - SmartVoca - 설정 화면: 하루 단어 수, 시험 문제 수, 테마·글자 크기 저장 (FR-13, FR-22). 2026-12-02 가중치 입력 제거 (값은 서버 기본값 유지)
 // 파일 위치: src/web/static/js/settings.js
 
-// 입력 항목: [설정 키, 라벨, 입력 종류, 최소, 최대, 단계]
+// 입력 항목: [설정 키, 라벨, 최소, 최대, 단계]
+// 가중치(weight_*)는 화면에서 뺐다. 저장할 때 보내지 않으므로 서버에 있는 값이 그대로 남는다.
 const NUMBER_FIELDS = [
   ["daily_new_count", "하루 신규 단어 수 (1~200)", 1, 200, 1],
   ["daily_review_count", "하루 복습 단어 최대 수 (0~100)", 0, 100, 1],
   ["quiz_question_count", "시험 문제 수 기본값 (5~100)", 5, 100, 1],
   ["old_days", "오래됨 기준 (일, 1~365)", 1, 365, 1],
-  ["weight_new", "가중치: 시험 이력 없음", 0, null, 0.1],
-  ["weight_old", "가중치: 오래됨", 0, null, 0.1],
-  ["weight_wrong", "가중치: 오답률 배수", 0, null, 0.1],
 ];
 
 window.Views.settings = async function renderSettings(root) {

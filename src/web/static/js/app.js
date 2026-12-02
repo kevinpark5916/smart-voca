@@ -32,7 +32,31 @@ window.navigate = async function navigate(name) {
 window.applySettings = function applySettings(settings) {
   document.body.dataset.theme = settings.theme;
   document.documentElement.dataset.font = settings.font_scale;
+  updateThemeButton(settings.theme);
 };
+
+// 상단 테마 버튼 아이콘 (고정 SVG)
+const MOON_ICON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+const SUN_ICON = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+
+// 버튼은 '지금 테마를 바꾼 결과'를 보여 준다: 밝은 테마면 달, 어두운 테마면 해
+function updateThemeButton(theme) {
+  const button = document.getElementById("theme-toggle");
+  const goingDark = theme !== "dark";
+  button.title = goingDark ? "어두운 테마로 바꾸기" : "밝은 테마로 바꾸기";
+  button.setAttribute("aria-label", button.title);
+  button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${goingDark ? MOON_ICON : SUN_ICON}</svg>`;
+}
+
+// 테마만 바꿔서 설정에 저장한다. 설정 화면의 테마 값과 같은 값이다
+async function toggleTheme() {
+  const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
+  try {
+    window.applySettings(await api("api/settings", { method: "PUT", body: { theme: nextTheme } }));
+  } catch (error) {
+    showError(error);
+  }
+}
 
 function buildTabs() {
   const nav = document.getElementById("tabs");
@@ -45,6 +69,7 @@ function buildTabs() {
 
 async function start() {
   buildTabs();
+  document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
   try {
     window.applySettings(await api("api/settings"));
   } catch (error) {
