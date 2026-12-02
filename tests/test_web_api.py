@@ -139,6 +139,18 @@ def test_quiz_rejects_out_of_range_count_and_bad_options(client):
     assert bad_direction.status_code == 400
 
 
+def test_quiz_clear_unfinished_discards_run_in_memory(client):
+    run = client.post(
+        "/api/quiz/runs", json={"count": 5, "direction": "ko_en", "questionType": "short"}
+    ).get_json()
+    cleared = client.post("/api/quiz/unfinished/clear").get_json()
+    assert cleared["deleted"] == 1
+
+    # 지운 시험에는 더 이상 답할 수 없다
+    gone = client.post(f"/api/quiz/runs/{run['runId']}/answers", json={"index": 0, "answer": "x"})
+    assert gone.status_code == 404
+
+
 def test_quiz_unknown_run_returns_json_404(client):
     response = client.post("/api/quiz/runs/999999/answers", json={"index": 0, "answer": "x"})
     assert response.status_code == 404

@@ -88,6 +88,18 @@ class QuizRepository:
                 ),
             )
 
+    def delete_unfinished_sessions(self) -> list[int]:
+        """끝나지 않은 시험 세션과 그 응답을 모두 지운다. 지운 세션 id 목록을 돌려준다. 끝난 시험은 건드리지 않는다."""
+        with self._connection:
+            session_ids = [
+                row["id"]
+                for row in self._connection.execute("SELECT id FROM quiz_session WHERE finished_at IS NULL").fetchall()
+            ]
+            for session_id in session_ids:
+                self._connection.execute("DELETE FROM quiz_answer WHERE quiz_session_id = ?", (session_id,))
+                self._connection.execute("DELETE FROM quiz_session WHERE id = ?", (session_id,))
+        return session_ids
+
     def get_word_stats(self) -> dict[int, WordStat]:
         """단어 id -> 시험 통계. 한 번도 안 본 단어는 dict에 없다."""
         rows = self._connection.execute(

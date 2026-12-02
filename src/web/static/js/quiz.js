@@ -44,6 +44,7 @@ function drawSetup() {
       formRow("방향", directionSelect),
       formRow("유형", typeSelect),
       el("div", { class: "button-row" }, [
+        el("button", { text: "끝나지 않은 시험 지우기", onclick: clearUnfinishedQuizzes }),
         el("button", {
           class: "primary",
           text: "시험 시작",
@@ -104,6 +105,7 @@ function drawQuestion() {
   children.push(answerControls(question));
   children.push(quizState.feedback ? feedbackBlock(quizState.feedback) : null);
   children.push(quizState.feedback ? nextButton() : null);
+  children.push(el("div", { class: "button-row" }, [el("button", { text: "시험 중단 (기록 삭제)", onclick: clearUnfinishedQuizzes })]));
   quizState.root.replaceChildren(el("section", { class: "card quiz-card" }, children));
   const input = quizState.root.querySelector("input[type=text]");
   if (input && !quizState.feedback) input.focus();
@@ -215,6 +217,26 @@ function drawSummary() {
       ]),
     ])
   );
+}
+
+// 끝나지 않은 시험을 모두 지우고 설정 화면으로 돌아간다. 끝난 시험 이력은 남는다
+async function clearUnfinishedQuizzes() {
+  if (quizState.busy) return;
+  if (!window.confirm("끝나지 않은 시험을 모두 지웁니다. 진행 중인 시험도 중단됩니다. 계속할까요?")) return;
+  quizState.busy = true;
+  try {
+    const data = await api("api/quiz/unfinished/clear", { method: "POST" });
+    quizState.phase = "setup";
+    quizState.run = null;
+    quizState.feedback = null;
+    quizState.summary = null;
+    drawSetup();
+    showToast(`끝나지 않은 시험 ${data.deleted}개를 지웠습니다.`);
+  } catch (error) {
+    showError(error);
+  } finally {
+    quizState.busy = false;
+  }
 }
 
 function newQuiz() {

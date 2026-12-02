@@ -60,6 +60,17 @@ def create_run():
     return jsonify(run_to_dict(run)), 201
 
 
+@quiz_bp.post("/unfinished/clear")
+def clear_unfinished():
+    """끝나지 않은 시험을 모두 지운다. DB 기록과 메모리에 있는 진행 중 시험을 함께 버린다."""
+    context = get_context()
+    deleted_ids = context.quiz_service.discard_unfinished()
+    runs = _runs()
+    for run_id in deleted_ids:
+        runs.pop(run_id, None)
+    return jsonify(deleted=len(deleted_ids))
+
+
 @quiz_bp.post("/runs/<int:run_id>/retry")
 def retry_wrong(run_id: int):
     """방금 시험에서 틀린 단어만 다시 출제한다."""

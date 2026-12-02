@@ -107,5 +107,9 @@ class QuizService:
         run.user_answers[index] = user_answer
         return is_correct
 
+    def discard_unfinished(self) -> list[int]:
+        """끝나지 않은 시험을 모두 지운다. 끝난 시험 기록은 그대로 둔다. 지운 세션 id 목록을 돌려준다."""
+        return self._quiz.delete_unfinished_sessions()
+
     def finish(self, run: QuizRun, now: datetime) -> None:
         self._quiz.finish_session(run.session_id, now)

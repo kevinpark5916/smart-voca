@@ -192,6 +192,22 @@ def test_no_session_after_all_words_are_studied(stack):
     assert study_service.start_or_resume(now) is None
 
 
+def test_clear_unfinished_quiz_keeps_finished_runs(stack):
+    quiz_service = stack["quiz_service"]
+    unfinished = quiz_service.create_run(5, DIRECTION_EN_KO, TYPE_SHORT, T0)
+    quiz_service.submit(unfinished, 0, "x", T0)
+    finished = quiz_service.create_run(5, DIRECTION_EN_KO, TYPE_SHORT, T0)
+    for index in range(len(finished.questions)):
+        quiz_service.submit(finished, index, "x", T0)
+    quiz_service.finish(finished, T0)
+
+    deleted = quiz_service.discard_unfinished()
+    assert deleted == [unfinished.session_id]
+    remaining = stack["quiz"].list_sessions(limit=10)
+    assert [item.session_id for item in remaining] == [finished.session_id]
+    assert stack["quiz"].session_answers(unfinished.session_id) == []
+
+
 def test_quiz_run_is_weighted_graded_and_stored(stack):
     quiz_service = stack["quiz_service"]
     run = quiz_service.create_run(5, DIRECTION_EN_KO, TYPE_SHORT, T0)
