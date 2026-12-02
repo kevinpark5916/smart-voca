@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# 2026-11-04 - SmartVoca - 시험 API: 출제, 문항별 채점, 결과 요약, 틀린 단어 재시험 (FR-05, FR-06, FR-07, FR-12)
+# 2026-11-04 - SmartVoca - 시험 API: 출제, 문항별 채점, 결과 요약, 틀린 단어 재시험 (FR-05, FR-06, FR-07, FR-12). 2026-12-02 완료 시험 메모리 정리
 # 파일 위치: src/web/api_quiz.py
 from flask import Blueprint, abort, current_app, jsonify
 
@@ -13,6 +13,16 @@ quiz_bp = Blueprint("quiz", __name__, url_prefix="/api/quiz")
 VALID_DIRECTIONS = (DIRECTION_KO_EN, DIRECTION_EN_KO, DIRECTION_MIXED)
 VALID_TYPES = (TYPE_SHORT, TYPE_CHOICE, TYPE_OX, TYPE_MIXED)
 QUESTION_COUNT_RANGE = (5, 100)  # 설정 검증과 같은 범위 (FR-05)
+KEEP_FINISHED_RUNS = 10  # 완료된 시험을 메모리에 남기는 개수. 틀린 단어 재시험에 필요한 만큼만 둔다
+
+
+def store_run(runs: dict, run) -> None:
+    """시험을 메모리에 넣는다. 완료된 시험은 최근 KEEP_FINISHED_RUNS개만 남기고 지운다.
+    진행 중인 시험은 지우지 않는다. 컨테이너에서 메모리가 계속 늘어나는 것을 막는다."""
+    runs[run.session_id] = run
+    finished_ids = [run_id for run_id, item in runs.items() if item.is_finished and run_id != run.session_id]
+    for run_id in finished_ids[: max(0, len(finished_ids) - (KEEP_FINISHED_RUNS - 1))]:
+        del runs[run_id]
 
 
 def _check_options(direction: str, question_type: str) -> None:
@@ -46,7 +56,7 @@ def create_run():
     question_type = require(body, "questionType")
     _check_options(direction, question_type)
     run = context.quiz_service.create_run(count, direction, question_type, context.now())
-    _runs()[run.session_id] = run
+    store_run(_runs(), run)
     return jsonify(run_to_dict(run)), 201
 
 
@@ -60,7 +70,7 @@ def retry_wrong(run_id: int):
     _check_options(direction, question_type)
     previous = _get_run(run_id)
     run = context.quiz_service.create_retry_run(previous, direction, question_type, context.now())
-    _runs()[run.session_id] = run
+    store_run(_runs(), run)
     return jsonify(run_to_dict(run)), 201
 
 
