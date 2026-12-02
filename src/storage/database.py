@@ -55,6 +55,23 @@ SCHEMA_STATEMENTS = (
 )
 
 
+def _migrate_to_v1(connection: sqlite3.Connection) -> None:
+    """대소문자만 다른 중복 단어를 DB에서도 막는다 (VOCA-FR-001, 데이터 설계 DI-02).
+    서비스 계층은 이미 대소문자를 무시하므로, 기존 데이터에 중복이 있으면 스키마를 바꾸지 않고 멈춘다."""
+    duplicates = connection.execute(
+        "SELECT lower(word) FROM word GROUP BY lower(word) HAVING COUNT(*) > 1"
+    ).fetchall()
+    if duplicates:
+        names = ", ".join(row[0] for row in duplicates[:10])
+        raise RuntimeError(f"대소문자만 다른 중복 단어가 있어 스키마를 바꿀 수 없습니다: {names}")
+    connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_word_lower ON word(lower(word))")
+
+
+# 스키마 버전 번호 -> 그 버전으로 올리는 함수. 번호는 1부터 연속으로 쓴다.
+MIGRATIONS = {1: _migrate_to_v1}
+LATEST_SCHEMA_VERSION = max(MIGRATIONS)
+
+
 class Database:
     """SQLite 연결을 열고 테이블을 만든다. 나머지 저장소 클래스가 이 연결을 공유한다."""
 
@@ -66,10 +83,22 @@ class Database:
         self._create_schema()
 
     def _create_schema(self) -> None:
-        """테이블과 인덱스가 없으면 만든다. 이미 있으면 그대로 둔다."""
+        """테이블과 인덱스가 없으면 만든다. 이미 있으면 그대로 둔다. 그 다음 스키마 버전을 맞춘다."""
         for statement in SCHEMA_STATEMENTS:
             self.connection.execute(statement)
         self.connection.commit()
+        self._migrate()
+
+    def schema_version(self) -> int:
+        return self.connection.execute("PRAGMA user_version").fetchone()[0]
+
+    def _migrate(self) -> None:
+        """현재 버전 다음부터 최신 버전까지 하나씩 올린다. 각 단계는 트랜잭션 하나로 묶는다.
+        중간에 실패하면 그 단계는 되돌아가고 user_version은 올라가지 않는다."""
+        for version in range(self.schema_version() + 1, LATEST_SCHEMA_VERSION + 1):
+            with self.connection:
+                MIGRATIONS[version](self.connection)
+                self.connection.execute(f"PRAGMA user_version = {int(version)}")
 
     def close(self) -> None:
         self.connection.close()
