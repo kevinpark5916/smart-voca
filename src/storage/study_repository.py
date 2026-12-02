@@ -8,7 +8,8 @@ from datetime import datetime
 from storage.database import Database
 
 RESULT_KNOW = "know"  # 알았음
-RESULT_AGAIN = "again"  # 다시
+RESULT_AGAIN = "again"  # 다시 (내일 복습)
+RESULT_REPEAT = "repeat"  # 다시 (오늘 세션 끝에 한 번 더)
 
 
 @dataclass(frozen=True)
@@ -157,12 +158,37 @@ class StudyRepository:
             self._connection.execute("UPDATE study_session SET finished_at = NULL WHERE id = ?", (session_id,))
 
     def again_word_ids(self, session_id: int) -> list[int]:
-        """세션에서 '다시'로 표시한 단어 id (순서 유지). 다음 날 복습 목록의 원료다."""
+        """다음 날 복습 목록의 원료. 단어마다 세션 안의 '마지막 응답'이 다시(again)인 단어만 고른다.
+        같은 날 '오늘 한 번 더'를 거쳐 알았음으로 끝난 단어는 제외한다. 마지막 응답 순서로 돌려준다."""
         rows = self._connection.execute(
-            "SELECT word_id FROM study_record WHERE session_id = ? AND result = ? ORDER BY position",
-            (session_id, RESULT_AGAIN),
+            "SELECT word_id, result FROM study_record WHERE session_id = ? AND result IS NOT NULL ORDER BY position",
+            (session_id,),
         ).fetchall()
-        return [row["word_id"] for row in rows]
+        last_result: dict[int, str] = {}
+        for row in rows:
+            last_result.pop(row["word_id"], None)  # 다시 넣어야 마지막 응답 순서가 된다
+            last_result[row["word_id"]] = row["result"]
+        return [word_id for word_id, result in last_result.items() if result == RESULT_AGAIN]
+
+    def append_copy(self, session_id: int, word_id: int, kind: str) -> None:
+        """'오늘 한 번 더'용: 같은 단어의 미응답 카드를 세션 맨 끝에 추가한다."""
+        with self._connection:
+            position = self._connection.execute(
+                "SELECT COALESCE(MAX(position), -1) + 1 FROM study_record WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()[0]
+            self._connection.execute(
+                "INSERT INTO study_record (session_id, word_id, position, kind) VALUES (?, ?, ?, ?)",
+                (session_id, word_id, position, kind),
+            )
+
+    def delete_pending_copy(self, session_id: int, word_id: int, after_record_id: int) -> None:
+        """되돌리기: '오늘 한 번 더'로 추가된 미응답 카드를 지운다. 원래 카드(after_record_id)보다 뒤에 있는 것만 본다."""
+        with self._connection:
+            self._connection.execute(
+                "DELETE FROM study_record WHERE session_id = ? AND word_id = ? AND result IS NULL AND id > ?",
+                (session_id, word_id, after_record_id),
+            )
 
     def study_days_between(self, start_date: str, end_date: str) -> int:
         """기간 안에서 암기 기록이 있었던 날짜 수. 날짜는 'YYYY-MM-DD' 문자열."""

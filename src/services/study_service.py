@@ -8,7 +8,7 @@ from typing import Callable
 
 from config.settings import Settings
 from models.word import Word
-from storage.study_repository import StudyRepository
+from storage.study_repository import RESULT_REPEAT, StudyRepository
 from storage.word_repository import WordRepository
 from study.study_plan import build_day_plan
 
@@ -45,6 +45,14 @@ class StudySession:
             if card.result is None:
                 return index
         return None
+
+    def can_repeat(self, card: StudyCard) -> bool:
+        """'오늘 한 번 더'를 쓸 수 있는지. 아직 답하지 않은 카드이고, 같은 단어를 이 세션에서 아직 한 번 더 보내지 않았을 때만 True."""
+        if card.result is not None:
+            return False
+        return not any(
+            other.word.id == card.word.id and other.result == RESULT_REPEAT for other in self.cards
+        )
 
 
 class StudyService:
@@ -91,8 +99,19 @@ class StudyService:
         return self.load(session_id, day_no)
 
     def answer(self, session: StudySession, record_id: int, result: str, now: datetime) -> StudySession:
-        """현재 카드에 알았음/다시를 기록하고 갱신된 세션을 돌려준다. 마지막 카드면 세션을 끝낸다."""
+        """현재 카드에 답을 기록하고 갱신된 세션을 돌려준다. 마지막 카드면 세션을 끝낸다.
+
+        '오늘 한 번 더'(repeat)는 응답을 기록한 뒤 같은 단어 카드를 세션 맨 끝에 복사해 둔다.
+        복사본이 남아 있으므로 세션은 끝나지 않는다.
+        """
+        card = next((item for item in session.cards if item.record_id == record_id), None)
+        if card is None:
+            raise ValueError("세션에 없는 카드입니다")
+        if result == RESULT_REPEAT and not session.can_repeat(card):
+            raise ValueError("이 단어는 오늘 이미 한 번 더 보내서 사용할 수 없습니다")
         self._study.set_result(record_id, result, now)
+        if result == RESULT_REPEAT:
+            self._study.append_copy(session.session_id, card.word.id, card.kind)
         updated = self.load(session.session_id, session.day_no)
         if updated.is_finished:
             self._study.finish_session(session.session_id, now)
@@ -101,12 +120,16 @@ class StudyService:
     def undo_last(self, session: StudySession) -> StudySession:
         """가장 마지막으로 답한 카드의 응답을 지운다. 끝난 세션이었으면 다시 연다.
 
+        '오늘 한 번 더'였다면 그때 추가된 복사본 카드도 함께 지운다.
         화면에 보이는 세션은 항상 가장 최근 세션이므로, 이 함수는 현재 세션 안에서만 동작한다.
         """
         answered = [card for card in session.cards if card.result is not None]
         if not answered:
             return session
-        self._study.clear_result(answered[-1].record_id)
+        last = answered[-1]
+        if last.result == RESULT_REPEAT:
+            self._study.delete_pending_copy(session.session_id, last.word.id, last.record_id)
+        self._study.clear_result(last.record_id)
         self._study.reopen_session(session.session_id)
         return self.load(session.session_id, session.day_no)
 

@@ -68,6 +68,18 @@ def test_study_undo_reopens_last_answer(client):
     assert undone["answeredCount"] == 0
 
 
+def test_study_repeat_is_accepted_and_flags_repeatable_cards(client):
+    session = client.post("/api/study/start").get_json()["session"]
+    base = {"sessionId": session["sessionId"], "dayNo": session["dayNo"]}
+    assert session["cards"][0]["canRepeat"] is True
+
+    repeated = client.post("/api/study/answer", json={**base, "result": "repeat"}).get_json()["session"]
+    assert repeated["total"] == 21  # 신규 20개 + 오늘 한 번 더 복사본 1개
+    assert repeated["isFinished"] is False
+    assert repeated["cards"][0]["result"] == "repeat"
+    assert repeated["cards"][0]["canRepeat"] is False
+
+
 def test_study_answer_rejects_invalid_result(client):
     session = client.post("/api/study/start").get_json()["session"]
     response = client.post(

@@ -4,12 +4,12 @@
 # 파일 위치: src/web/api_study.py
 from flask import Blueprint, jsonify
 
-from storage.study_repository import RESULT_AGAIN, RESULT_KNOW
+from storage.study_repository import RESULT_AGAIN, RESULT_KNOW, RESULT_REPEAT
 from web.common import get_context, json_body, require
 from web.serializers import study_session_to_dict
 
 study_bp = Blueprint("study", __name__, url_prefix="/api/study")
-VALID_RESULTS = (RESULT_KNOW, RESULT_AGAIN)
+VALID_RESULTS = (RESULT_KNOW, RESULT_AGAIN, RESULT_REPEAT)
 
 
 def _idle_response():
@@ -58,7 +58,7 @@ def answer_card():
     body = json_body()
     result = require(body, "result")
     if result not in VALID_RESULTS:
-        raise ValueError("결과는 know 또는 again이어야 합니다")
+        raise ValueError("결과는 know, again, repeat 중 하나여야 합니다")
     session = _load_session_from_body(context, body)
     index = session.next_pending_index()
     if index is None:

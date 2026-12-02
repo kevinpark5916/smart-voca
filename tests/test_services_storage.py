@@ -14,7 +14,7 @@ from services.quiz_service import QuizService
 from services.study_service import StudyService
 from storage.database import Database
 from storage.quiz_repository import QuizRepository
-from storage.study_repository import RESULT_AGAIN, RESULT_KNOW, StudyRepository
+from storage.study_repository import RESULT_AGAIN, RESULT_KNOW, RESULT_REPEAT, StudyRepository
 from storage.word_repository import WordRepository
 from study.study_plan import KIND_REVIEW
 from quiz.question import DIRECTION_EN_KO, TYPE_CHOICE, TYPE_SHORT
@@ -92,6 +92,63 @@ def test_undo_on_fresh_session_does_nothing(stack):
     study_service = stack["study_service"]
     session = study_service.start_or_resume(T0)
     assert study_service.undo_last(session).answered_count == 0
+
+
+def test_repeat_appends_copy_to_end_and_keeps_session_open(stack):
+    study_service = stack["study_service"]
+    session = study_service.start_or_resume(T0)
+    first = session.cards[0]
+    session = study_service.answer(session, first.record_id, RESULT_REPEAT, T0)
+
+    # 같은 단어 카드가 맨 끝에 하나 더 생기고, 세션은 아직 끝나지 않는다
+    assert len(session.cards) == 6
+    assert session.cards[-1].word.id == first.word.id
+    assert session.cards[-1].kind == first.kind
+    assert session.cards[-1].result is None
+    assert session.is_finished is False
+    assert stack["study"].find_unfinished_session() == (session.session_id, 1)
+
+
+def test_repeat_is_allowed_once_per_word_per_session(stack):
+    study_service = stack["study_service"]
+    session = study_service.start_or_resume(T0)
+    first = session.cards[0]
+    session = study_service.answer(session, first.record_id, RESULT_REPEAT, T0)
+
+    copy_card = session.cards[-1]
+    assert session.can_repeat(copy_card) is False
+    with pytest.raises(ValueError):
+        study_service.answer(session, copy_card.record_id, RESULT_REPEAT, T0)
+
+
+def test_review_list_uses_last_response_of_each_word(stack):
+    study_service = stack["study_service"]
+    day1 = study_service.start_or_resume(T0)
+    first, second = day1.cards[0], day1.cards[1]
+    # 1번 단어: 한 번 더 보냈고, 복사본에서 알았음 → 내일 복습 제외
+    day1 = study_service.answer(day1, first.record_id, RESULT_REPEAT, T0)
+    # 2번 단어: 다시 → 내일 복습 포함
+    day1 = study_service.answer(day1, second.record_id, RESULT_AGAIN, T0)
+    for pending in [card for card in day1.cards if card.result is None]:
+        day1 = study_service.answer(day1, pending.record_id, RESULT_KNOW, T0)
+    assert day1.is_finished
+
+    day2 = study_service.start_or_resume(T0 + timedelta(days=1))
+    review_ids = [card.word.id for card in day2.cards if card.kind == KIND_REVIEW]
+    assert review_ids == [second.word.id]
+
+
+def test_undo_after_repeat_removes_the_copy(stack):
+    study_service = stack["study_service"]
+    session = study_service.start_or_resume(T0)
+    first = session.cards[0]
+    session = study_service.answer(session, first.record_id, RESULT_REPEAT, T0)
+    assert len(session.cards) == 6
+
+    undone = study_service.undo_last(session)
+    assert len(undone.cards) == 5
+    assert undone.cards[0].result is None
+    assert undone.next_pending_index() == 0
 
 
 def test_next_day_starts_only_after_finish_is_confirmed(stack):

@@ -37,6 +37,7 @@ def study_session_to_dict(session: StudySession) -> dict:
                 "recordId": card.record_id,
                 "kind": card.kind,
                 "result": card.result,
+                "canRepeat": session.can_repeat(card),
                 "word": word_to_dict(card.word),
             }
             for card in session.cards

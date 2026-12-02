@@ -98,27 +98,36 @@ function drawStudy() {
       el("p", { class: "hint", text: `${index + 1} / ${session.total}` }),
       el("h2", { class: "word", text: word.word }),
       reveal,
-      el("div", { class: "button-row", style: "justify-content: center" }, studyButtons()),
-      el("p", { class: "hint shortcut-hint", text: `알았음 ${counts.know} · 다시 ${counts.again} · 남은 카드 ${counts.left}` }),
-      el("p", { class: "hint shortcut-hint", text: "단축키: Space 뒤집기 · E 예문 · Enter 알았음 · Backspace 다시 · Ctrl+Z 되돌리기" }),
+      el("div", { class: "button-row", style: "justify-content: center" }, studyButtons(card)),
+      el("p", { class: "hint shortcut-hint", text: `알았음 ${counts.know} · 내일 복습 ${counts.again} · 오늘 한 번 더 ${counts.repeat} · 남은 카드 ${counts.left}` }),
+      el("p", { class: "hint shortcut-hint", text: "단축키: Space 뒤집기 · E 예문 · Enter 알았음 · Backspace 다시(내일 복습) · R 다시(오늘 한 번 더) · Ctrl+Z 되돌리기" }),
     ])
   );
 }
 
-// 뜻을 보기 전에는 '뒤집기'만 보인다. 뒤집은 뒤에야 알았음/다시를 누를 수 있다
-function studyButtons() {
+// 뜻을 보기 전에는 '뒤집기'만 보인다. 뒤집은 뒤에야 알았음/다시를 누를 수 있다.
+// '오늘 한 번 더'는 서버가 허용한 카드(canRepeat)에서만 보인다
+function studyButtons(card) {
   if (!studyState.revealed) {
     return [el("button", { class: "primary", text: "뒤집기 (Space)", onclick: revealCard })];
   }
-  return [
+  const buttons = [
     el("button", { text: studyState.showExample ? "예문 숨기기 (E)" : "예문 보기 (E)", onclick: toggleExample }),
-    el("button", { class: "again", text: "다시 (Backspace)", onclick: () => studyRequest("api/study/answer", { result: "again" }) }),
-    el("button", { class: "know primary", text: "알았음 (Enter)", onclick: () => studyRequest("api/study/answer", { result: "know" }) }),
+    el("button", { class: "again", text: "다시 · 내일 복습 (Backspace)", onclick: () => answerCard("again") }),
   ];
+  if (card.canRepeat) {
+    buttons.push(el("button", { class: "again", text: "다시 · 오늘 한 번 더 (R)", onclick: () => answerCard("repeat") }));
+  }
+  buttons.push(el("button", { class: "know primary", text: "알았음 (Enter)", onclick: () => answerCard("know") }));
+  return buttons;
+}
+
+function answerCard(result) {
+  studyRequest("api/study/answer", { result });
 }
 
 function countResults(session) {
-  const counts = { know: 0, again: 0, left: 0 };
+  const counts = { know: 0, again: 0, repeat: 0, left: 0 };
   for (const card of session.cards) {
     if (card.result === null) counts.left += 1;
     else counts[card.result] += 1;
@@ -159,9 +168,12 @@ document.addEventListener("keydown", (event) => {
   } else if (studyState.revealed && (event.key === "e" || event.key === "E")) {
     toggleExample();
   } else if (studyState.revealed && event.key === "Enter") {
-    studyRequest("api/study/answer", { result: "know" });
+    answerCard("know");
   } else if (studyState.revealed && event.key === "Backspace") {
     event.preventDefault();
-    studyRequest("api/study/answer", { result: "again" });
+    answerCard("again");
+  } else if (studyState.revealed && (event.key === "r" || event.key === "R")) {
+    const card = session.cards.find((item) => item.result === null);
+    if (card && card.canRepeat) answerCard("repeat");
   }
 });
