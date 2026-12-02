@@ -97,3 +97,11 @@
   - 검증: `python -m pytest` 81 passed. 소스·기존 문서는 수정하지 않음
 - 미처리: 커밋, `docs/` 승격 (검토 완료 후)
 - 미확인: 수동 테스트 (테스트 정의서 §5)
+
+## 10. exe 폐기 (2026-12-02)
+요청: exe 보관·사용 안 함, 폐기 요망. 제거 항목 전부 정리 요청
+처리
+- 삭제: `dist/`, `dist_new/`, `build/` (exe 및 PyInstaller 산출물), `ai-agent/scripts/build_exe.py`
+- 수정: `src/paths.py` exe 분기 제거 (개발 경로 `data/` 유지, `DB_PATH` 유지), `requirements.txt`에서 pyinstaller 제거, `.gitignore`의 빌드 산출물 규칙 제거, `CLAUDE.md` 호스트 빌드·데이터 경로 항목 정리, 요구사항 명세 FR-23을 폐기로 표시, 주석·docstring 문구 정리
+- 검증: `QT_QPA_PLATFORM=offscreen python -m pytest` 98 passed
+- 보류: `docs/` 승인본 (배포 정의서, 아키텍처, 데이터 설계, 테스트 정의, 구현 계획)의 exe 항목은 승인 후 갱신

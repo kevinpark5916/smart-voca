@@ -99,11 +99,10 @@ SDLC 단계별 산출물(§2), AI 에이전트 협업 지침(§3), 파일 관리
 - **테스트 실행**: `python -m pytest` (테스트 위치 `tests/`, 화면 테스트는 offscreen으로 실행)
 - **앱 실행**: `python src/main.py` (데스크톱, 첫 실행 시 `data/words.csv`를 DB로 가져온다)
 - **웹 실행**: `python src/run_web.py` → 브라우저에서 `http://127.0.0.1:5000` (로컬 전용, DR-17)
-- **호스트 빌드**: exe 배포(FR-23) 시 PyInstaller 사용 (`python ai-agent/scripts/build_exe.py`)
 - **컨테이너 빌드**: 리포 루트에서 `docker build -t smartvoca-web .` (Dockerfile). 실행은 `docker run --rm -p 8080:8080 -e SECRET_KEY=... -v smartvoca-data:/data smartvoca-web`. 웹 컨테이너는 Python 패키지를 `requirements-web.txt`로만 설치한다 (PyQt6 제외)
 - **컨테이너 주의**: 워커 1개, 스레드 1개로 실행한다 (진행 중 시험이 프로세스 메모리에 있음). DB는 환경변수 `DB_PATH`(`/data/voca.db`)를 따른다
 - **캐시 함정**: 아직 확인된 항목 없음. 발견 시 이 섹션에 기록
-- **데이터 경로**: 개발 중 `data/` (DR-07). 배포 후 `%APPDATA%\SmartVoca\`로 전환
+- **데이터 경로**: 개발 중 `data/` (DR-07). exe 배포는 폐기 (2026-12-02), 웹 컨테이너는 `DB_PATH` 사용
 
 ## 코드 작성 규칙
 

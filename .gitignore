@@ -15,12 +15,6 @@ __pycache__/
 .venv/
 venv/
 
-# 배포 산출물 (FR-23)
-build/
-dist/
-dist_new/
-*.spec
-
 # 테스트 캐시
 .pytest_cache/
 

@@ -50,7 +50,7 @@ def study_history():
 
 @history_bp.get("/report")
 def download_report():
-    """기간 보고서를 만들어 data/reports(배포 시 APPDATA)에 저장하고 파일을 내려 준다 (FR-08)."""
+    """기간 보고서를 만들어 data/reports에 저장하고 파일을 내려 준다 (FR-08)."""
     context = get_context()
     start, end = read_date_range(request.args, required=True)
     now = context.now()
