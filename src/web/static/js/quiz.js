@@ -100,7 +100,8 @@ function drawQuestion() {
     el("h2", { class: "word", text: question.prompt }),
   ];
   if (question.type === "ox") {
-    children.push(el("p", { class: "lead", text: `이 짝이 맞습니까?  ${question.candidate}` }));
+    children.push(el("p", { class: "hint", text: "아래 답이 맞으면 O, 틀리면 X를 누르세요." }));
+    children.push(el("p", { class: "ox-candidate", text: question.candidate }));
   }
   children.push(answerControls(question));
   children.push(quizState.feedback ? feedbackBlock(quizState.feedback) : null);
@@ -157,7 +158,7 @@ function feedbackBlock(feedback) {
   const word = feedback.word;
   return el("div", { class: feedback.correct ? "feedback correct" : "feedback wrong" }, [
     el("p", { class: "lead", text: `${verdict}  정답: ${feedback.expected}` }),
-    el("p", { text: `${word.word}  ${word.meaning}` }),
+    el("p", { class: "feedback-word" }, [el("strong", { text: word.word }), el("span", { text: `  ${word.meaning}` })]),
     el("p", { class: "example", text: word.example }),
   ]);
 }

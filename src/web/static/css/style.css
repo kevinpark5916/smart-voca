@@ -345,7 +345,23 @@ tr.clickable:hover { background: var(--bg); }
 
 .shortcut-hint { margin-top: 18px; font-size: 0.85em; }
 
-.quiz-card .word { font-size: 2em; margin: 12px 0; }
+/* 단어(영어·한국어)가 한눈에 보이도록 굵고 크게 */
+.quiz-card .word { font-size: 2em; font-weight: 700; margin: 12px 0; }
+.study-card .word { font-weight: 700; }
+.reveal .lead { font-weight: 600; }
+
+.ox-candidate {
+  display: inline-block;
+  margin: 6px 0 16px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 1.4em;
+  font-weight: 700;
+}
+
+.feedback-word { font-size: 1.2em; margin: 0 0 6px; }
+.feedback-word strong { color: var(--accent); margin-right: 6px; }
 
 /* ---------- 폼과 통계 ---------- */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 8px 0; }
