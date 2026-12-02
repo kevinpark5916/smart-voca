@@ -139,10 +139,35 @@ async function loadWords(keyword, countLabel, listBox) {
   }
 }
 
+// 선택한 단계(null이면 전체). 목록을 다시 불러와도 같은 단계를 유지한다
+const wordListState = { level: null };
+
+// 단계 버튼 줄로 단계를 고르면 그 단계의 단어만 보여 준다. '전체'는 모든 단어를 보여 준다
 function wordTable(items, countLabel, listBox) {
   if (items.length === 0) {
     return el("p", { text: "표시할 단어가 없습니다." });
   }
+  const levels = [...new Set(items.map((word) => word.level))].sort((a, b) => a - b);
+  if (wordListState.level !== null && !levels.includes(wordListState.level)) wordListState.level = null;
+  const shown = wordListState.level === null ? items : items.filter((word) => word.level === wordListState.level);
+  const buttons = [null, ...levels].map((level) => {
+    const count = level === null ? items.length : items.filter((word) => word.level === level).length;
+    return el("button", {
+      class: wordListState.level === level ? "active" : "",
+      text: level === null ? `전체 ${count}` : `단계 ${level} · ${count}`,
+      onclick: () => {
+        wordListState.level = level;
+        listBox.replaceChildren(wordTable(items, countLabel, listBox));
+      },
+    });
+  });
+  return el("div", {}, [
+    el("div", { class: "segmented level-bar" }, buttons),
+    levelTable(shown, countLabel, listBox),
+  ]);
+}
+
+function levelTable(items, countLabel, listBox) {
   const rows = items.map((word) =>
     el("tr", {}, [
       el("td", { text: word.id }),

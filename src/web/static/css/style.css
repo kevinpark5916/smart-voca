@@ -426,6 +426,35 @@ tr.clickable:hover { background: var(--bg); }
 .list-word { font-weight: 700; }
 .masked { color: var(--muted); font-style: italic; cursor: pointer; }
 
+/* 단어 목록: 단계 버튼 줄 (알약 모양 칩, 선택한 단계는 강조 색) */
+.level-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 14px;
+  border: 0;
+  overflow: visible;
+}
+
+.level-bar button {
+  white-space: nowrap;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.95em;
+}
+
+.level-bar button:hover { border-color: var(--accent); }
+
+.level-bar button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
 /* ---------- 폼과 통계 ---------- */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 8px 0; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
