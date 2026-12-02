@@ -151,6 +151,28 @@ def test_undo_after_repeat_removes_the_copy(stack):
     assert undone.next_pending_index() == 0
 
 
+def test_discard_removes_unfinished_session_and_restarts_same_day(stack):
+    study_service = stack["study_service"]
+    session = study_service.start_or_resume(T0)
+    session = study_service.answer(session, session.cards[0].record_id, RESULT_KNOW, T0)
+
+    study_service.discard(session)
+    assert stack["study"].find_unfinished_session() is None
+    fresh = study_service.start_or_resume(T0)
+    assert fresh.day_no == 1  # 버린 세션의 일차를 그대로 다시 쓴다
+    assert fresh.answered_count == 0
+    assert fresh.session_id != session.session_id
+
+
+def test_discard_refuses_finished_session(stack):
+    study_service = stack["study_service"]
+    session = study_service.start_or_resume(T0)
+    session = finish_day(study_service, session, [RESULT_KNOW] * len(session.cards), T0)
+    with pytest.raises(ValueError):
+        study_service.discard(session)
+    assert stack["study"].list_sessions(limit=10)[0].finished is True
+
+
 def test_next_day_starts_only_after_finish_is_confirmed(stack):
     study_service = stack["study_service"]
     session = study_service.start_or_resume(T0)

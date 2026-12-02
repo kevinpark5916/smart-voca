@@ -80,6 +80,17 @@ def test_study_repeat_is_accepted_and_flags_repeatable_cards(client):
     assert repeated["cards"][0]["canRepeat"] is False
 
 
+def test_study_reset_discards_today_and_returns_idle(client):
+    session = client.post("/api/study/start").get_json()["session"]
+    base = {"sessionId": session["sessionId"], "dayNo": session["dayNo"]}
+    client.post("/api/study/answer", json={**base, "result": "know"})
+
+    response = client.post("/api/study/reset", json=base).get_json()
+    assert response["session"] is None
+    assert response["state"] == "ready"
+    assert client.get("/api/study/session").get_json()["state"] == "ready"
+
+
 def test_study_answer_rejects_invalid_result(client):
     session = client.post("/api/study/start").get_json()["session"]
     response = client.post(

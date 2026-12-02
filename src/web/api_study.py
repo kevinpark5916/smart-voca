@@ -67,6 +67,15 @@ def answer_card():
     return jsonify(session=study_session_to_dict(updated), state="in_progress")
 
 
+@study_bp.post("/reset")
+def reset_session():
+    """진행 중인 오늘 세션을 버린다. 같은 일차를 처음부터 다시 시작할 수 있게 된다."""
+    context = get_context()
+    session = _load_session_from_body(context, json_body())
+    context.study_service.discard(session)
+    return _idle_response()
+
+
 @study_bp.post("/undo")
 def undo_answer():
     """마지막으로 답한 카드의 응답을 지운다. 끝난 세션이면 다시 연다."""

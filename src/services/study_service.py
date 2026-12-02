@@ -117,6 +117,12 @@ class StudyService:
             self._study.finish_session(session.session_id, now)
         return updated
 
+    def discard(self, session: StudySession) -> None:
+        """진행 중인 세션을 버린다. 끝난 세션은 학습 기록이므로 지우지 않는다."""
+        if session.is_finished:
+            raise ValueError("끝난 세션은 초기화할 수 없습니다")
+        self._study.delete_session(session.session_id)
+
     def undo_last(self, session: StudySession) -> StudySession:
         """가장 마지막으로 답한 카드의 응답을 지운다. 끝난 세션이었으면 다시 연다.
 

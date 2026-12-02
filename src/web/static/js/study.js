@@ -101,6 +101,9 @@ function drawStudy() {
       el("div", { class: "button-row", style: "justify-content: center" }, studyButtons(card)),
       el("p", { class: "hint shortcut-hint", text: `알았음 ${counts.know} · 내일 복습 ${counts.again} · 오늘 한 번 더 ${counts.repeat} · 남은 카드 ${counts.left}` }),
       el("p", { class: "hint shortcut-hint", text: "단축키: Space 뒤집기 · E 예문 · Enter 알았음 · Backspace 다시(내일 복습) · R 다시(오늘 한 번 더) · Ctrl+Z 되돌리기" }),
+      el("div", { class: "button-row", style: "justify-content: center" }, [
+        el("button", { text: "오늘 세션 초기화", onclick: resetSession }),
+      ]),
     ])
   );
 }
@@ -143,6 +146,22 @@ function revealCard() {
 function toggleExample() {
   studyState.showExample = !studyState.showExample;
   drawStudy();
+}
+
+// 진행 중인 오늘 세션의 기록을 모두 지우고 같은 일차를 처음부터 다시 시작한다
+async function resetSession() {
+  const session = studyState.session;
+  if (studyState.busy || !session) return;
+  if (!window.confirm(`${session.dayNo}일차 진행 기록을 모두 지우고 처음부터 다시 시작합니다. 계속할까요?`)) return;
+  studyState.busy = true;
+  try {
+    await api("api/study/reset", { method: "POST", body: { sessionId: session.sessionId, dayNo: session.dayNo } });
+    setStudyData(await api("api/study/start", { method: "POST" }));
+  } catch (error) {
+    showError(error);
+  } finally {
+    studyState.busy = false;
+  }
 }
 
 function undoStudy() {

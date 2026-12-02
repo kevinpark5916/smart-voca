@@ -157,6 +157,12 @@ class StudyRepository:
         with self._connection:
             self._connection.execute("UPDATE study_session SET finished_at = NULL WHERE id = ?", (session_id,))
 
+    def delete_session(self, session_id: int) -> None:
+        """세션과 그 카드 기록을 모두 지운다 (오늘 세션 초기화). 카드를 먼저 지워야 한다."""
+        with self._connection:
+            self._connection.execute("DELETE FROM study_record WHERE session_id = ?", (session_id,))
+            self._connection.execute("DELETE FROM study_session WHERE id = ?", (session_id,))
+
     def again_word_ids(self, session_id: int) -> list[int]:
         """다음 날 복습 목록의 원료. 단어마다 세션 안의 '마지막 응답'이 다시(again)인 단어만 고른다.
         같은 날 '오늘 한 번 더'를 거쳐 알았음으로 끝난 단어는 제외한다. 마지막 응답 순서로 돌려준다."""
