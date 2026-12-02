@@ -30,4 +30,5 @@ USER 10001
 EXPOSE 8080
 
 # 운영 서버로 실행한다. 워커는 1개, 스레드는 1개 (진행 중 시험 상태가 프로세스 메모리에 있고 SQLite 연결을 여러 스레드가 나눠 쓰지 않도록)
-CMD ["gunicorn", "--chdir", "/app/src", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "1", "wsgi:app"]
+# --no-control-socket: gunicorn 제어 소켓은 쓰지 않는다. 기본 경로(/home/app)에 쓸 권한이 없어 기동 로그에 오류가 남는다
+CMD ["gunicorn", "--chdir", "/app/src", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "1", "--no-control-socket", "wsgi:app"]
