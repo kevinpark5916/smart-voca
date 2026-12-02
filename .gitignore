@@ -6,6 +6,9 @@ data/smartvoca.db
 data/*.db
 data/backups/
 
+# 개인 설정 (화면 설정 값, 실행 시 생성됨)
+data/config.json
+
 # 비밀정보 (CLAUDE.md 규칙 5)
 .env
 
