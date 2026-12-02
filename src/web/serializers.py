@@ -20,6 +20,7 @@ def word_to_dict(word: Word) -> dict:
         "pos": word.pos,
         "meaning": word.meaning,
         "example": word.example,
+        "example_ko": word.example_ko,
         "level": word.level,
     }
 

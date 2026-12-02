@@ -8,6 +8,7 @@ from pathlib import Path
 from models.word import Word
 
 REQUIRED_COLUMNS = ["id", "word", "pos", "meaning", "example", "level"]
+OPTIONAL_COLUMNS = ["example_ko"]  # 없어도 된다. 있으면 예문 해석으로 읽는다
 TEXT_COLUMNS = ["word", "pos", "meaning", "example"]
 # 간단 형식: id 열 없이 영단어와 뜻만 있는 파일 (과제 제공 CSV). 열 이름은 영문과 한글 둘 다 받는다
 SIMPLE_WORD_NAMES = ("word", "영단어")
@@ -95,6 +96,7 @@ def _row_to_word(row: dict) -> Word:
         meaning=values["meaning"],
         example=values["example"],
         level=level,
+        example_ko=(row.get("example_ko") or "").strip(),
     )
 
 
@@ -106,6 +108,6 @@ def save_words_to_csv(path: Path, words: list[Word]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(REQUIRED_COLUMNS)
+        writer.writerow(REQUIRED_COLUMNS + OPTIONAL_COLUMNS)
         for word in words:
-            writer.writerow([word.id, word.word, word.pos, word.meaning, word.example, word.level])
+            writer.writerow([word.id, word.word, word.pos, word.meaning, word.example, word.level, word.example_ko])

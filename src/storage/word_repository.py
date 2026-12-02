@@ -19,12 +19,13 @@ class WordRepository:
         with self._connection:
             for word in words:
                 self._connection.execute(
-                    """INSERT INTO word (id, word, pos, meaning, example, level)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    """INSERT INTO word (id, word, pos, meaning, example, level, example_ko)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET
                     word = excluded.word, pos = excluded.pos, meaning = excluded.meaning,
-                    example = excluded.example, level = excluded.level""",
-                    (word.id, word.word, word.pos, word.meaning, word.example, word.level),
+                    example = excluded.example, level = excluded.level,
+                    example_ko = CASE WHEN excluded.example_ko = '' THEN word.example_ko ELSE excluded.example_ko END""",
+                    (word.id, word.word, word.pos, word.meaning, word.example, word.level, word.example_ko),
                 )
         return len(words)
 
@@ -54,16 +55,17 @@ class WordRepository:
         """단어 한 개를 추가한다. 중복 검사는 호출하는 서비스가 한다."""
         with self._connection:
             self._connection.execute(
-                "INSERT INTO word (id, word, pos, meaning, example, level) VALUES (?, ?, ?, ?, ?, ?)",
-                (word.id, word.word, word.pos, word.meaning, word.example, word.level),
+                "INSERT INTO word (id, word, pos, meaning, example, level, example_ko) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (word.id, word.word, word.pos, word.meaning, word.example, word.level, word.example_ko),
             )
 
     def update_word(self, word: Word) -> None:
-        """id가 같은 단어의 내용을 바꾼다 (VOCA-FR-002)."""
+        """id가 같은 단어의 내용을 바꾼다 (VOCA-FR-002). 해석이 빈 값이면 기존 해석을 지우지 않는다."""
         with self._connection:
             self._connection.execute(
-                "UPDATE word SET word = ?, pos = ?, meaning = ?, example = ?, level = ? WHERE id = ?",
-                (word.word, word.pos, word.meaning, word.example, word.level, word.id),
+                """UPDATE word SET word = ?, pos = ?, meaning = ?, example = ?, level = ?,
+                example_ko = CASE WHEN ? = '' THEN example_ko ELSE ? END WHERE id = ?""",
+                (word.word, word.pos, word.meaning, word.example, word.level, word.example_ko, word.example_ko, word.id),
             )
 
     def delete_word(self, word_id: int) -> None:
@@ -101,4 +103,5 @@ class WordRepository:
             meaning=row["meaning"],
             example=row["example"],
             level=row["level"],
+            example_ko=row["example_ko"],
         )

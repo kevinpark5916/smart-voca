@@ -61,6 +61,7 @@ class WordService:
             meaning=meaning,
             example=str(data.get("example", "") or "").strip(),
             level=level,
+            example_ko=str(data.get("example_ko", "") or "").strip(),
         )
 
     def _ensure_unique(self, word: Word, exclude_id: int | None) -> None:

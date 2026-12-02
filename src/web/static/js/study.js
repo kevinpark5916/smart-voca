@@ -18,7 +18,7 @@ const studyState = {
   session: null,
   status: "",
   revealed: false,
-  showExample: false,
+  showExample: true,
   hintShown: false,
   busy: false,
   mode: "card",            // "card" | "list"
@@ -38,7 +38,7 @@ function setStudyData(data) {
   studyState.session = data.session;
   studyState.status = data.state;
   studyState.revealed = false;
-  studyState.showExample = false;
+  studyState.showExample = true;
   studyState.hintShown = false;
   drawStudy();
 }
@@ -51,7 +51,7 @@ async function studyRequest(path, body) {
     const data = await api(path, { method: "POST", body: { sessionId: studyState.session.sessionId, dayNo: studyState.session.dayNo, ...body } });
     studyState.session = data.session;
     studyState.revealed = false;
-    studyState.showExample = false;
+    studyState.showExample = true;
     studyState.hintShown = false;
     drawStudy();
   } catch (error) {
@@ -96,9 +96,64 @@ function sidesFor(card) {
   return { direction, prompt: card.word.word, answer: card.word.meaning };
 }
 
+// 영→한은 단어와 뜻을 바로 보여 준다. 한→영은 뒤집기(Space) 후에 영단어를 보여 준다
+function isAnswerVisible(card) {
+  return sidesFor(card).direction === "en_ko" || studyState.revealed;
+}
+
 // 힌트: 첫 글자만 보여 주고 나머지는 칸으로 가린다. 띄어쓰기와 문장부호는 그대로 둔다
 function hintMask(answer) {
   return Array.from(answer).map((ch, i) => (i === 0 || /[\s,.()·/-]/.test(ch) ? ch : "_")).join(" ");
+}
+
+// 답 패널: 영단어와 뜻을 굵게 강조하고, 예문 안에서 단어를 표시해 문맥 속 쓰임을 보여 준다
+function revealPanel(card) {
+  const word = card.word;
+  const parts = [];
+  if (sidesFor(card).direction === "ko_en") parts.push(el("p", { class: "reveal-word", text: word.word }));
+  parts.push(el("p", { class: "reveal-meaning" }, [
+    el("span", { class: "reveal-pos", text: word.pos }),
+    el("strong", { text: word.meaning }),
+  ]));
+  if (studyState.showExample) {
+    parts.push(highlightedExample(word.example, word.word));
+    if (word.example_ko) parts.push(highlightedKorean(word.example_ko, word.meaning));
+  }
+  return el("div", { class: "reveal" }, parts);
+}
+
+// 예문에서 단어가 나오는 부분을 <mark>로 감싼다 (대소문자 무시). 정규식 특수문자는 이스케이프한다
+function highlightedExample(example, target) {
+  const pattern = new RegExp(`(${escapeRegExp(target)})`, "gi");
+  const pieces = example.split(pattern); // 홀수 번째 조각이 단어와 일치하는 부분
+  return el("p", { class: "example" }, pieces.map((piece, i) => el(i % 2 === 1 ? "mark" : "span", { text: piece })));
+}
+
+// 한글 해석에서 암기 단어의 뜻이 그대로 들어 있는 부분만 강조한다. 뜻을 찾지 못하면 강조 없이 보여 준다
+function highlightedKorean(text, meaning) {
+  const candidates = meaningCandidates(meaning).filter((candidate) => candidate.length >= 2);
+  candidates.sort((a, b) => b.length - a.length); // 긴 뜻부터 맞춰야 짧은 뜻이 먼저 잘리지 않는다
+  if (candidates.length === 0) return el("p", { class: "example-ko", text });
+  const pattern = new RegExp(`(${candidates.map(escapeRegExp).join("|")})`, "g");
+  const pieces = text.split(pattern);
+  return el("p", { class: "example-ko" }, pieces.map((piece, i) => el(i % 2 === 1 ? "mark" : "span", { text: piece })));
+}
+
+// 뜻을 쉼표로 나누고, 괄호 안 설명을 뗀 형태도 후보에 넣는다 (백엔드 Word.meaning_candidates와 같은 규칙)
+function meaningCandidates(meaning) {
+  const candidates = [];
+  for (const part of meaning.split(",")) {
+    const cleaned = part.trim();
+    if (!cleaned) continue;
+    candidates.push(cleaned);
+    const withoutParen = cleaned.replace(/\(.*?\)/g, "").trim();
+    if (withoutParen && withoutParen !== cleaned) candidates.push(withoutParen);
+  }
+  return candidates;
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function directionBar() {
@@ -128,14 +183,9 @@ function cardBody() {
   // 디자인 B: 진행률 막대, 가운데 단어, 뒤집은 뒤에만 나오는 뜻 패널
   const answered = session.total - counts.left;
   const percent = session.total ? Math.round((answered / session.total) * 100) : 0;
-  const revealLead = sides.direction === "ko_en" ? `${word.word}  ${word.pos}` : `${word.pos}  ${word.meaning}`;
-  const reveal = studyState.revealed
-    ? el("div", { class: "reveal" }, [
-        el("p", { class: "lead", text: revealLead }),
-        studyState.showExample ? el("p", { class: "example", text: word.example }) : null,
-      ])
-    : null;
-  const hint = !studyState.revealed && studyState.hintShown
+  const answerVisible = isAnswerVisible(card);
+  const reveal = answerVisible ? revealPanel(card) : null;
+  const hint = !answerVisible && studyState.hintShown
     ? el("p", { class: "hint-text", text: `힌트: ${hintMask(sides.answer)}` })
     : null;
 
@@ -150,7 +200,7 @@ function cardBody() {
       reveal,
       el("div", { class: "button-row", style: "justify-content: center" }, studyButtons(card)),
       el("p", { class: "hint shortcut-hint", text: `알았음 ${counts.know} · 내일 복습 ${counts.again} · 오늘 한 번 더 ${counts.repeat} · 남은 카드 ${counts.left}` }),
-      el("p", { class: "hint shortcut-hint", text: "단축키: Space 뒤집기 · H 힌트 · E 예문 · Enter 알았음 · Backspace 다시(내일 복습) · R 다시(오늘 한 번 더) · Ctrl+Z 되돌리기" }),
+      el("p", { class: "hint shortcut-hint", text: "단축키: Space 정답 보기 · H 힌트 · E 예문 · Enter 알았음 · Backspace 다시(내일 복습) · R 다시(오늘 한 번 더) · Ctrl+Z 되돌리기" }),
       el("div", { class: "button-row", style: "justify-content: center" }, [
         el("button", { text: "오늘 세션 초기화", onclick: resetSession }),
       ]),
@@ -228,10 +278,10 @@ function listBody() {
 // 뜻을 보기 전에는 '힌트'와 '뒤집기'만 보인다. 뒤집은 뒤에야 알았음/다시를 누를 수 있다.
 // '오늘 한 번 더'는 서버가 허용한 카드(canRepeat)에서만 보인다
 function studyButtons(card) {
-  if (!studyState.revealed) {
+  if (!isAnswerVisible(card)) {
     const buttons = [];
     if (!studyState.hintShown) buttons.push(el("button", { text: "힌트 (H)", onclick: showHint }));
-    buttons.push(el("button", { class: "primary", text: "뒤집기 (Space)", onclick: revealCard }));
+    buttons.push(el("button", { class: "primary", text: "정답 보기 (Space)", onclick: revealCard }));
     return buttons;
   }
   const buttons = [
@@ -306,20 +356,21 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (finished) return;
-  if (event.key === " " && !studyState.revealed) {
+  const current = session.cards.find((item) => item.result === null);
+  const visible = isAnswerVisible(current);
+  if (event.key === " " && !visible) {
     event.preventDefault();
     revealCard();
-  } else if (!studyState.revealed && (event.key === "h" || event.key === "H")) {
+  } else if (!visible && (event.key === "h" || event.key === "H")) {
     showHint();
-  } else if (studyState.revealed && (event.key === "e" || event.key === "E")) {
+  } else if (visible && (event.key === "e" || event.key === "E")) {
     toggleExample();
-  } else if (studyState.revealed && event.key === "Enter") {
+  } else if (visible && event.key === "Enter") {
     answerCard("know");
-  } else if (studyState.revealed && event.key === "Backspace") {
+  } else if (visible && event.key === "Backspace") {
     event.preventDefault();
     answerCard("again");
-  } else if (studyState.revealed && (event.key === "r" || event.key === "R")) {
-    const card = session.cards.find((item) => item.result === null);
-    if (card && card.canRepeat) answerCard("repeat");
+  } else if (visible && (event.key === "r" || event.key === "R")) {
+    if (current.canRepeat) answerCard("repeat");
   }
 });

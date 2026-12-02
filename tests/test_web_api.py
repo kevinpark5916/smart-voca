@@ -196,7 +196,7 @@ def test_words_export_returns_csv_with_header(client):
     response = client.get("/api/words/export")
     assert response.status_code == 200
     assert response.mimetype == "text/csv"
-    assert response.data.decode("utf-8-sig").splitlines()[0] == "id,word,pos,meaning,example,level"
+    assert response.data.decode("utf-8-sig").splitlines()[0] == "id,word,pos,meaning,example,level,example_ko"
 
 
 def test_settings_save_and_validation(client):

@@ -19,6 +19,7 @@ class Word:
     meaning: str
     example: str
     level: int
+    example_ko: str = ""  # 예문 한국어 해석 (AI 초안, 사용자 검토 전)
 
     def meaning_candidates(self) -> list[str]:
         """뜻을 쉼표로 나눈 정답 후보 목록. 여러 뜻 중 하나만 맞아도 정답으로 인정한다 (FR-07)."""

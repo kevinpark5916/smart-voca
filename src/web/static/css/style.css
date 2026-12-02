@@ -350,6 +350,35 @@ tr.clickable:hover { background: var(--bg); }
 .study-card .word { font-weight: 700; }
 .reveal .lead { font-weight: 600; }
 
+/* 예문 한국어 해석: 굵게 쓰고 강조 색 막대를 붙여 영문 예문과 구분한다 */
+.example-ko {
+  margin: 10px 0 0;
+  padding: 6px 0 6px 12px;
+  border-left: 4px solid var(--accent);
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.reveal-word { margin: 0 0 4px; font-size: 1.6em; font-weight: 700; color: var(--accent); }
+.reveal-meaning { margin: 0; font-size: 1.25em; font-weight: 700; }
+.reveal-pos { margin-right: 8px; font-weight: 400; font-style: italic; color: var(--muted); }
+.example-ko mark {
+  background: var(--accent-soft);
+  color: inherit;
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.reveal .example mark {
+  background: var(--accent-soft);
+  color: inherit;
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
 .ox-candidate {
   display: inline-block;
   margin: 6px 0 16px;

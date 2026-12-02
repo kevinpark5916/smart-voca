@@ -52,6 +52,7 @@ function buildWordForm(onSaved) {
     meaning: el("input", { type: "text", placeholder: "예: 사과, 사과나무", maxlength: "120" }),
     pos: el("input", { type: "text", placeholder: "예: n.", maxlength: "20" }),
     example: el("input", { type: "text", placeholder: "예: An apple a day.", maxlength: "200" }),
+    example_ko: el("input", { type: "text", placeholder: "예: 하루에 사과 한 개면 의사가 필요 없다.", maxlength: "200" }),
     level: el("input", { type: "number", min: "1", max: "9", value: "1" }),
   };
   let editingId = null;
@@ -65,6 +66,7 @@ function buildWordForm(onSaved) {
     inputs.meaning.value = "";
     inputs.pos.value = "";
     inputs.example.value = "";
+    inputs.example_ko.value = "";
     inputs.level.value = "1";
     title.textContent = "새 단어를 입력하세요.";
     saveButton.textContent = "추가";
@@ -77,6 +79,7 @@ function buildWordForm(onSaved) {
     inputs.meaning.value = word.meaning;
     inputs.pos.value = word.pos;
     inputs.example.value = word.example;
+    inputs.example_ko.value = word.example_ko || "";
     inputs.level.value = String(word.level);
     title.textContent = `번호 ${word.id} 단어를 고치는 중입니다.`;
     saveButton.textContent = "저장";
@@ -90,6 +93,7 @@ function buildWordForm(onSaved) {
       meaning: inputs.meaning.value,
       pos: inputs.pos.value,
       example: inputs.example.value,
+      example_ko: inputs.example_ko.value,
       level: inputs.level.value,
     };
     try {
@@ -115,6 +119,7 @@ function buildWordForm(onSaved) {
       formRow("뜻", inputs.meaning),
       formRow("품사", inputs.pos),
       formRow("예문", inputs.example),
+      formRow("예문 해석", inputs.example_ko),
       formRow("단계", inputs.level),
     ]),
     el("div", { class: "button-row" }, [saveButton, cancelButton]),

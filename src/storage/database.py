@@ -67,8 +67,13 @@ def _migrate_to_v1(connection: sqlite3.Connection) -> None:
     connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_word_lower ON word(lower(word))")
 
 
+def _migrate_to_v2(connection: sqlite3.Connection) -> None:
+    """예문 한국어 해석 칸을 추가한다. 기존 단어는 빈 해석으로 시작한다 (2026-12-02)."""
+    connection.execute("ALTER TABLE word ADD COLUMN example_ko TEXT NOT NULL DEFAULT ''")
+
+
 # 스키마 버전 번호 -> 그 버전으로 올리는 함수. 번호는 1부터 연속으로 쓴다.
-MIGRATIONS = {1: _migrate_to_v1}
+MIGRATIONS = {1: _migrate_to_v1, 2: _migrate_to_v2}
 LATEST_SCHEMA_VERSION = max(MIGRATIONS)
 
 

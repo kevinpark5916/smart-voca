@@ -160,6 +160,7 @@ function feedbackBlock(feedback) {
     el("p", { class: "lead", text: `${verdict}  정답: ${feedback.expected}` }),
     el("p", { class: "feedback-word" }, [el("strong", { text: word.word }), el("span", { text: `  ${word.meaning}` })]),
     el("p", { class: "example", text: word.example }),
+    word.example_ko ? el("p", { class: "example-ko", text: word.example_ko }) : null,
   ]);
 }
 
